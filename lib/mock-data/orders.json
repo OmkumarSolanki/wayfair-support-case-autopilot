@@ -1,0 +1,35 @@
+{
+  "WF-48291": {
+    "orderId": "WF-48291",
+    "customerName": "Daniel Reyes",
+    "customerTier": "Wayfair Plus",
+    "item": "Lorring 88\" Rolled Arm Sofa — Charcoal Performance Velvet",
+    "sku": "LOR-88-CHR",
+    "orderDate": "2026-05-08",
+    "orderTotal": 1249.00,
+    "deliveryStatus": "In transit — delayed",
+    "originalDeliveryDate": "2026-05-15",
+    "revisedDeliveryDate": "2026-05-29",
+    "rescheduleCount": 2,
+    "daysLate": 11,
+    "carrier": "Wayfair Freight",
+    "trackingNote": "Rerouted twice at the regional hub. Revised ETA issued 2026-05-23."
+  },
+  "WF-31002": {
+    "orderId": "WF-31002",
+    "customerName": "Priya Nair",
+    "customerTier": "Standard",
+    "item": "Hadley Wingback Accent Chair — Forest Green",
+    "sku": "HAD-WB-GRN",
+    "orderDate": "2026-03-30",
+    "orderTotal": 389.00,
+    "deliveryStatus": "Delivered",
+    "deliveredDate": "2026-04-05",
+    "originalDeliveryDate": "2026-04-05",
+    "revisedDeliveryDate": null,
+    "rescheduleCount": 0,
+    "daysLate": 0,
+    "carrier": "Standard Parcel",
+    "trackingNote": "Delivered and signed for on 2026-04-05."
+  }
+}

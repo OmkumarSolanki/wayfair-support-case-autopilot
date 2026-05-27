@@ -1,0 +1,33 @@
+{
+  "delivery_delay": {
+    "issueType": "delivery_delay",
+    "title": "Delivery Delay & Reschedule Policy",
+    "rules": [
+      "Customers may reschedule a delayed delivery at no additional cost.",
+      "If a delivery is delayed more than 5 business days past the original committed date, the customer is eligible for a goodwill credit equal to the delivery fee paid.",
+      "Wayfair Plus members are eligible for an additional 10% order credit if the order has been rescheduled two or more times.",
+      "A full refund is only issued if the customer chooses to cancel the order entirely. Partial refunds are not issued for items still in transit.",
+      "If the delay exceeds 21 days past the original committed date, escalate to a human supervisor for manual resolution."
+    ]
+  },
+  "refund_request": {
+    "issueType": "refund_request",
+    "title": "Returns & Refund Policy",
+    "rules": [
+      "Items may be returned for a full refund within 30 days of the delivery date.",
+      "Returns must be in original condition. Assembled or modified items may incur a restocking fee of up to 15%.",
+      "Delivery fees are non-refundable except where the return is due to a Wayfair error or a damaged item.",
+      "Refund requests made after the 30-day window are not eligible for an automatic refund and must be escalated to a human supervisor, who may offer store credit at their discretion.",
+      "Change-of-mind returns outside the 30-day window are not covered by standard policy and must not be auto-approved."
+    ]
+  },
+  "damaged_item": {
+    "issueType": "damaged_item",
+    "title": "Damaged or Defective Item Policy",
+    "rules": [
+      "Damaged or defective items reported within 30 days of delivery are eligible for a free replacement or a full refund including delivery fees.",
+      "Photo evidence should be requested and attached to the case before a final resolution is issued.",
+      "For a multi-piece set, only the damaged component is replaced where possible."
+    ]
+  }
+}

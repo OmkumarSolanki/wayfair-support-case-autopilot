@@ -1,50 +1,24 @@
-# Wayfair × Subconscious Hackathon Starter
+# Support Case Autopilot
 
-Build AI agents on **Subconscious** (TIM-Qwen3.6) with the **Vercel AI SDK**. This repo gives you a working chat UI, long-running agent mode, example tools, and an MCP template — so you can focus on your track, not boilerplate.
+Track 3 (Customer Service & FinOps) entry for the **Wayfair × Subconscious** hackathon. An AI agent that triages Wayfair customer-support tickets end-to-end: classifies the issue, pulls the order / policy / payment records via tools, reasons over the data, and emits a policy-backed decision plus a customer reply and an internal note for the next rep.
+
+Built on **Subconscious** (TIM-Qwen3.6-27b) with the **Vercel AI SDK** `ToolLoopAgent`, on top of the [hack-webapp-starter](https://github.com/subconscious-systems/hack-webapp-starter).
 
 **Sponsors:** Wayfair · Subconscious · Baseten · Cloudflare
 
 ---
 
-## Pick your track
+## What it does
 
-Choose one challenge. Your agent should use tools (APIs, MCP, functions) and talk to users through the built-in UI.
+Paste a Wayfair support ticket (must reference an order ID like `WF-#####`). The agent:
 
-### Track 1 — Consumer Shopping Experience
+1. **Classifies** the issue: `delivery_delay`, `refund_request`, or `damaged_item`.
+2. **Calls three tools** in order: `get_order` → `get_policy` → `get_payment`.
+3. **Reasons** over the returned policy rules + order facts + payment facts.
+4. **Decides** one action: `reschedule_with_credit`, `full_refund`, `store_credit`, or `escalate`.
+5. **Outputs** a single fenced ```json block matching a strict contract — rendered in the UI as 7 cards (Issue Type, Order Summary, Policy Match, Decision, Customer Reply, Internal Note, Trace).
 
-Millions of customers shop for furniture on Wayfair every day.
-
-**Challenge:** Build an agent that improves discovery and the buyer experience.
-
-**Ideas to explore:**
-- Style or room-based product recommendations
-- “Help me furnish this room” from a photo or description
-- Compare options, explain tradeoffs, answer sizing questions
-- Guided search instead of endless filters
-
-### Track 2 — Supply Chain
-
-Wayfair and its supplier network move huge volumes of furniture worldwide.
-
-**Challenge:** Build an agent that improves Wayfair’s ability to manage its supply chain.
-
-**Ideas to explore:**
-- Track shipments, flag delays, summarize status
-- Answer “where is order X?” or “what’s at risk this week?”
-- Coordinate supplier updates, inventory, or routing decisions
-- Turn messy ops data into clear next steps
-
-### Track 3 — FinOps & Customer Service
-
-Wayfair runs ~$12B in revenue and serves ~22M customers a year.
-
-**Challenge:** Build an agent system that improves internal operations — financial operations or customer service.
-
-**Ideas to explore:**
-- Triage support tickets and draft responses
-- Look up order/billing history and explain charges
-- Summarize finance or ops metrics for a team
-- Route issues to the right team with context
+The decision is not hardcoded in TypeScript. The model reads the policy text and the data, and chooses the action that fits.
 
 ---
 
@@ -54,7 +28,7 @@ Wayfair runs ~$12B in revenue and serves ~22M customers a year.
 
 Sign up at [subconscious.dev/platform](https://www.subconscious.dev/platform) and copy your key (`sky_...`).
 
-**2. Create a .env.local file with your Subconscious API key**
+**2. Install + configure**
 
 ```bash
 pnpm install
@@ -62,103 +36,94 @@ cp .env.example .env.local
 # Set SUBCONSCIOUS_API_KEY in .env.local
 ```
 
-**3. Run the app**
+**3. Run**
 
 ```bash
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
-
-**4. Try the two modes**
-
-- **Chat** — fast Q&A with demo tools (good for prototyping UX)
-- **Agent** — multi-step runs with search, long tasks, and MCP stubs (good for track demos)
-
-Use **Image** to attach a photo (e.g. a photo of a room or box).
+Open [http://localhost:3000](http://localhost:3000). Make sure the toggle is in **Agent** mode.
 
 ---
 
-## How to build on this repo
+## Try the demo
 
-You mostly edit three places:
+Two pre-loaded sample tickets are wired into the UI.
 
-| What | Where |
-|------|--------|
-| Tools (APIs, data, actions) | `lib/tools/index.ts` |
-| Agent behavior & prompts | `lib/agents/index.ts` |
-| MCP integrations | `lib/tools/mcp-tools.ts` |
+### Ticket A — `WF-48291` (approval / reschedule)
 
-### Add a tool
+> Re: Order #WF-48291 — My sofa still hasn't arrived. The delivery date has been pushed twice now and I'm getting frustrated. I'd like a refund or to reschedule.
 
-Tools are functions your agent can call. Example:
+**Expected outcome:** `reschedule_with_credit`. The agent reads the delivery-delay policy, sees the order is 11 days late and rescheduled twice for a Wayfair Plus member, and approves a $79 delivery-fee credit plus a $124.90 (10%) goodwill credit. Decision card renders green.
 
-```typescript
-// lib/tools/index.ts
-export const searchProducts = tool({
-  description: "Search furniture by style, room, or keyword",
-  inputSchema: z.object({ query: z.string() }),
-  execute: async ({ query }) => {
-    // Call your API, mock data, or Cloudflare Worker
-    return { results: [] };
-  },
-});
-```
+### Ticket B — `WF-31002` (escalation — the edge case)
 
-Add it to `agentTools` in the same file, then customize the prompt in `lib/agents/index.ts` for your track.
+> Re: Order #WF-31002 — I'd like to return the accent chair. It just doesn't match my living room. Please refund me.
 
-### Connect MCP
+**Expected outcome:** `escalate`, `escalate: true`. The order was delivered 51 days ago, outside the 30-day return window. Policy says change-of-mind returns outside the window must not be auto-approved. The agent refuses to invent a refund and escalates. Decision card renders amber.
 
-MCP servers expose tools (files, APIs, databases). Wrap them as AI SDK tools — see `lib/tools/mcp-tools.ts`.
-
-```bash
-pnpm add @modelcontextprotocol/sdk
-```
-
-### Images (multimodal)
-
-The UI sends images as data URLs. Useful for room photos, screenshots, or docs. Details: `.agents/skills/subconscious-dev/references/multimodal.md`.
-
-### Long-running agents
-
-**Agent** mode runs up to 30 tool steps (`lib/agents/index.ts`). The API allows 5-minute runs (`app/api/chat/route.ts`). Increase either if your demo needs it.
+Both outcomes are deterministic with the seeded mock data.
 
 ---
 
-## What’s included
+## How it's built
 
-- **Subconscious provider** — `lib/subconscious.ts`
-- **Chat + research agents** — `lib/agents/index.ts`
-- **Example tools** — weather, calculator, web search stub, long task
-- **Streaming API** — `app/api/chat/route.ts`
-- **Chat UI** — `components/chat-app.tsx`
-- **Subconscious API skill** — `.agents/skills/subconscious-dev/` (for Cursor/Codex)
+| Concern | File |
+|---|---|
+| Agent prompt + JSON output contract | `lib/agents/index.ts` |
+| Three support tools (`get_order`, `get_policy`, `get_payment`) | `lib/tools/index.ts` |
+| Mock data (orders, policies, payments) | `lib/mock-data/` |
+| Streaming API route | `app/api/chat/route.ts` |
+| Triage UI — 7-card results view | `components/chat-app.tsx` |
+| Subconscious model provider | `lib/subconscious.ts` |
 
-Re-install the skill anytime:
+### Agent loop
 
-```bash
-npx skills add https://github.com/subconscious-systems/skills --skill subconscious-dev
+`researchAgent` in `lib/agents/index.ts` is a Vercel AI SDK `ToolLoopAgent` with `stepCountIs(30)` and a system prompt that locks the model into a 5-step procedure (classify → extract orderId → call 3 tools → reason → emit fenced JSON).
+
+### Output contract
+
+The agent's final message is a single fenced ```json block:
+
+```json
+{
+  "issueType": "delivery_delay | refund_request | damaged_item",
+  "orderSummary": { "orderId", "item", "deliveryStatus", "originalDeliveryDate", "revisedDeliveryDate", "daysLate" },
+  "policyMatch":  { "title", "appliedRules": ["..."] },
+  "decision":     { "action": "reschedule_with_credit | full_refund | store_credit | escalate", "summary", "escalate": false },
+  "customerReply": "...",
+  "internalNote":  "...",
+  "trace": ["Classified ticket as ...", "get_order(...): ...", "..."]
+}
 ```
+
+The UI parses the last fenced block in the assistant's reply (resilient to small-model prose leakage) and renders the seven cards.
 
 ---
 
 ## Environment
 
 | Variable | Required |
-|----------|----------|
+|---|---|
 | `SUBCONSCIOUS_API_KEY` | Yes — [get one here](https://www.subconscious.dev/platform) |
 
 ---
 
 ## Deploy
 
-Set `SUBCONSCIOUS_API_KEY` on your host, then:
-
 ```bash
 pnpm build && pnpm start
 ```
 
-Works on Vercel, Cloudflare, or any Node host.
+Works on Vercel, Cloudflare, or any Node host. Set `SUBCONSCIOUS_API_KEY` on the host.
+
+---
+
+## Credits
+
+- **Starter:** [hack-webapp-starter](https://github.com/subconscious-systems/hack-webapp-starter)
+- **Agent runtime:** [Subconscious](https://www.subconscious.dev) (TIM-Qwen3.6-27b)
+- **SDK:** [Vercel AI SDK](https://ai-sdk.dev/docs/agents/overview)
 
 ---
 
@@ -167,4 +132,3 @@ Works on Vercel, Cloudflare, or any Node host.
 - [Subconscious Platform](https://www.subconscious.dev/platform) — API keys
 - [Subconscious Docs](https://docs.subconscious.dev)
 - [Vercel AI SDK — Agents](https://ai-sdk.dev/docs/agents/overview)
-- [Subconscious skills repo](https://github.com/subconscious-systems/skills)

@@ -33,6 +33,10 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# internal build kit (brief + demo script, not for public repo)
+/support-case-autopilot/
 
 # vercel
 .vercel

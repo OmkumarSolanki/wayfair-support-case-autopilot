@@ -1,12 +1,15 @@
 import { tool } from "ai";
 import { z } from "zod";
 
-/**
- * Example tools for the hackathon starter.
- *
- * Add your own tools here — connect APIs, databases, Cloudflare Workers,
- * Baseten endpoints, or wrap MCP server tools (see lib/tools/mcp-tools.ts).
- */
+import ordersJson from "@/lib/mock-data/orders.json";
+import policiesJson from "@/lib/mock-data/policies.json";
+import paymentsJson from "@/lib/mock-data/payments.json";
+
+/* ------------------------------------------------------------------ */
+/* Demo tools — kept for the Chat-mode toggle in the starter UI.      */
+/* The Agent-mode researchAgent below uses ONLY the 3 support tools.  */
+/* ------------------------------------------------------------------ */
+
 export const getWeather = tool({
   description: "Get the current weather for a city",
   inputSchema: z.object({
@@ -48,63 +51,89 @@ export const calculate = tool({
   },
 });
 
-export const webSearch = tool({
+/* ------------------------------------------------------------------ */
+/* Support Case Autopilot tools (Track 3 — Customer Service & FinOps) */
+/*                                                                    */
+/* The agent must REASON from the data these tools return — do NOT    */
+/* encode policy / refund / escalate logic in TypeScript here.        */
+/* These tools are intentionally thin: read JSON, return JSON.        */
+/* ------------------------------------------------------------------ */
+
+const orders = ordersJson as Record<string, unknown>;
+const policies = policiesJson as Record<string, unknown>;
+const payments = paymentsJson as Record<string, unknown>;
+
+export const getOrder = tool({
   description:
-    "Search the web for information. Replace this stub with Tavily, SerpAPI, or your own search API.",
+    "Look up a Wayfair order by its order ID (format WF-#####). " +
+    "Returns the full order record (item, delivery status, original and revised " +
+    "delivery dates, days late, reschedule count, customer tier).",
   inputSchema: z.object({
-    query: z.string().describe("Search query"),
-    maxResults: z.number().min(1).max(10).optional(),
+    orderId: z
+      .string()
+      .describe("Order ID in the format WF-#####, e.g. WF-48291"),
   }),
-  execute: async ({ query, maxResults = 3 }) => {
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    return {
-      query,
-      results: Array.from({ length: maxResults }, (_, i) => ({
-        title: `Result ${i + 1} for "${query}"`,
-        url: `https://example.com/search?q=${encodeURIComponent(query)}&r=${i + 1}`,
-        snippet:
-          "Replace lib/tools/index.ts webSearch with a real API call during the hackathon.",
-      })),
-      note: "Stub — wire up a real search provider to go further.",
-    };
+  execute: async ({ orderId }) => {
+    const record = orders[orderId];
+    if (!record) {
+      return { error: "not found", orderId };
+    }
+    return record;
   },
 });
 
-export const runLongTask = tool({
+export const getPolicy = tool({
   description:
-    "Run a multi-step background task. Use for demos of long-running agent work.",
+    "Fetch the Wayfair policy for a given support issue type. " +
+    "Returns the policy title and an array of plain-English rules the agent must reason over.",
   inputSchema: z.object({
-    taskName: z.string().describe("Short label for the task"),
-    steps: z
-      .number()
-      .min(1)
-      .max(8)
-      .optional()
-      .describe("Number of simulated steps"),
+    issueType: z
+      .enum(["delivery_delay", "refund_request", "damaged_item"])
+      .describe("Classification of the support ticket"),
   }),
-  execute: async ({ taskName, steps = 4 }) => {
-    const log: string[] = [];
-    for (let i = 1; i <= steps; i++) {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      log.push(`Step ${i}/${steps}: processed "${taskName}"`);
+  execute: async ({ issueType }) => {
+    const record = policies[issueType];
+    if (!record) {
+      return { error: "not found", issueType };
     }
-    return {
-      taskName,
-      status: "complete",
-      stepsCompleted: steps,
-      log,
-    };
+    return record;
   },
 });
+
+export const getPayment = tool({
+  description:
+    "Look up the payment record for a Wayfair order by order ID. " +
+    "Returns amount paid, payment method, delivery fee, and refundable balance.",
+  inputSchema: z.object({
+    orderId: z
+      .string()
+      .describe("Order ID in the format WF-#####, e.g. WF-48291"),
+  }),
+  execute: async ({ orderId }) => {
+    const record = payments[orderId];
+    if (!record) {
+      return { error: "not found", orderId };
+    }
+    return record;
+  },
+});
+
+/* ------------------------------------------------------------------ */
+/* Tool sets                                                          */
+/* ------------------------------------------------------------------ */
 
 export const chatTools = {
   getWeather,
   calculate,
 };
 
+/**
+ * Agent-mode tools = exactly the 3 support tools.
+ * Keys are snake_case so the model sees them as `get_order`, `get_policy`,
+ * `get_payment` — matching the names used in the system prompt.
+ */
 export const agentTools = {
-  getWeather,
-  calculate,
-  webSearch,
-  runLongTask,
+  get_order: getOrder,
+  get_policy: getPolicy,
+  get_payment: getPayment,
 };
